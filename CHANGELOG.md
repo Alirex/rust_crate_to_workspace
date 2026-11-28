@@ -26,6 +26,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The repository moved from `Alirex` to `evocaslab` (GitHub redirects the old URLs); the README, skill and security
+  links name the new owner. The README states what the tool does in its first lines and lists the alternatives.
 - The README downloads the script, shows it and then runs it, instead of piping `curl` into `bash`.
 - Public-repo docs: brand kit, `ARCHITECTURE.md`, user stories, a decision record, `dossier.yaml`, an agent skill in
   `skills/rust-crate-to-workspace/`, and a release workflow that creates the GitHub release from a `v*` tag.

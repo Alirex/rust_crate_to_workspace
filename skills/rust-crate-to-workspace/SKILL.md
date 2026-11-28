@@ -8,7 +8,7 @@ description: Restructure a single Rust crate into a cargo workspace with rust_cr
 Run it in the root of a git repository that holds one crate, with a clean working tree:
 
 ```shell
-git clone --depth 1 --branch v0.1.0 https://github.com/Alirex/rust_crate_to_workspace.git /tmp/rctw
+git clone --depth 1 --branch v0.1.0 https://github.com/evocaslab/rust_crate_to_workspace.git /tmp/rctw
 less /tmp/rctw/scripts/rust_crate_to_workspace.sh            # read it before running it
 bash /tmp/rctw/scripts/rust_crate_to_workspace.sh . crates   # repo path, members folder (default: rust)
 ```
