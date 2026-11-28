@@ -65,3 +65,19 @@ jobs:
         run: '"$RCTW_BASH" tests/golden.sh'
       - name: Release files build
         run: '"$RCTW_BASH" scripts/release.sh dist "$(scripts/release.sh version)" dist'
+
+  gate:
+    # The one required status check of the branch ruleset: green only when every job above is green.
+    if: always()
+    needs: [hooks, test]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done
