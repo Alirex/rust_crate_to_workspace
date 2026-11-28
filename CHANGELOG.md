@@ -5,6 +5,25 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `--dry-run` (`-n`) prints the plan and both new `Cargo.toml` files and changes nothing; `--help` and `--version`.
+  Wrong usage (unknown option, too many arguments, an absolute members folder or one with `..`) exits with code 2.
+- `[profile.*]`, `[patch.*]` and `[replace]` move into the workspace `Cargo.toml`, where Cargo reads them; in a
+  member they were ignored with a warning.
+- The workspace resolver follows the crate's edition (`"1"` for 2015/2018, `"2"` for 2021, `"3"` for 2024) instead of
+  always `"2"`, so feature resolution does not change.
+- Golden tests (`tests/golden.sh`): six fixture crates, compared with `tests/golden/*.txt`, each result must pass
+  `cargo check --workspace --all-targets`.
+- CI on Linux, macOS (system bash 3.2) and Windows (Git Bash); zizmor audits the workflows.
+- Auto-release: a changelog version without a tag on `main` makes the `release` workflow publish the tag and a GitHub
+  release with the version-stamped script, `SHA256SUMS` and a build provenance attestation (`just rel-cut X.Y.Z`).
+
+### Fixed
+
+- Git for Windows: the "root of the git repository" check compared `C:/…` with `/c/…` and always refused.
+- A `[patch]` path is no longer rewritten for the member folder (it now stays in the root manifest).
+
 ### Changed
 
 - The README downloads the script, shows it and then runs it, instead of piping `curl` into `bash`.

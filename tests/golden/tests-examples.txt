@@ -1,0 +1,68 @@
+$ rust_crate_to_workspace.sh --dry-run
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'orders'
+Warning: Cargo.toml has include/exclude; its globs now match from rust/orders/, check them.
+Moving crate to rust/orders
+would run: mkdir -p rust/orders
+would run: git mv -- src rust/orders/
+would run: git mv -- tests rust/orders/
+would run: git mv -- benches rust/orders/
+would run: git mv -- examples rust/orders/
+would run: git mv -- Cargo.toml rust/orders/
+Copying README.md (readme) into the crate; the original stays
+would run: mkdir -p rust/orders
+would run: cp -- README.md rust/orders/README.md
+would write rust/orders/Cargo.toml:
+    [package]
+    name = "orders"
+    version = "0.1.0"
+    edition = "2021"
+    exclude = ["/ci"]
+
+    [[bench]]
+    name = "totals"
+    harness = false
+would write Cargo.toml:
+    [workspace]
+    resolver = "2"
+
+    members = [
+        "rust/*",
+    ]
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh
+Creating workspace in <repo>
+Name of the crate is: 'orders'
+Warning: Cargo.toml has include/exclude; its globs now match from rust/orders/, check them.
+Moving crate to rust/orders
+Copying README.md (readme) into the crate; the original stays
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/orders/Cargo.toml
+A  rust/orders/README.md
+R  benches/totals.rs -> rust/orders/benches/totals.rs
+R  examples/receipt.rs -> rust/orders/examples/receipt.rs
+R  src/lib.rs -> rust/orders/src/lib.rs
+R  tests/total.rs -> rust/orders/tests/total.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "2"
+
+members = [
+    "rust/*",
+]
+
+--- rust/orders/Cargo.toml
+[package]
+name = "orders"
+version = "0.1.0"
+edition = "2021"
+exclude = ["/ci"]
+
+[[bench]]
+name = "totals"
+harness = false

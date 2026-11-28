@@ -1,0 +1,4 @@
+# LF everywhere: bash cannot run a script with CRLF line ends, and the golden files compare byte for byte
+# (Git for Windows checks out CRLF by default).
+* text=auto eol=lf
+*.png binary

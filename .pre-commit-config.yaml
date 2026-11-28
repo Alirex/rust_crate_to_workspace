@@ -60,6 +60,12 @@ repos:
         stages: [manual]
         always_run: true
 
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    # GitHub Actions audit: pins, permissions, injection, dangerous triggers.
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+
   - repo: https://gitlab.com/vojko.pribudic.foss/pre-commit-update
     # https://pypi.org/project/pre-commit-update/
     rev: v0.10.0

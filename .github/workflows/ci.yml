@@ -5,22 +5,25 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gate:
-    # Hooks and the smoke test (rust and git are preinstalled on the runner).
+  hooks:
+    # Every prek hook: shellcheck, shfmt, markdownlint, prettier, zizmor, gitleaks, needs.yaml.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        with:
+          enable-cache: false
       - name: Install just
         # The format-justfile hook needs the `just` binary.
         run: uv tool install rust-just
@@ -29,13 +32,36 @@ jobs:
         run: uvx prek run --all-files --show-diff-on-failure
         env:
           SKIP: pre-commit-update
-      - run: tests/smoke.sh
 
-  smoke-macos:
-    # The script targets macOS too (bash 3.2, BSD tools).
-    runs-on: macos-latest
+  test:
+    # Smoke and golden tests; every converted fixture must pass `cargo check` (Rust and git are on the runners).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bash: bash
+          - os: macos-latest
+            # The system bash 3.2 and BSD tools, as on a stock Mac.
+            bash: /bin/bash
+          - os: windows-latest
+            # Git for Windows bash.
+            bash: bash
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      RCTW_BASH: ${{ matrix.bash }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: /bin/bash tests/smoke.sh
+      - name: Smoke test
+        run: '"$RCTW_BASH" tests/smoke.sh'
+      - name: Golden tests
+        run: '"$RCTW_BASH" tests/golden.sh'
+      - name: Release files build
+        run: '"$RCTW_BASH" scripts/release.sh dist "$(scripts/release.sh version)" dist'

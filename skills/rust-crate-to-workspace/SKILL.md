@@ -13,7 +13,8 @@ less /tmp/rctw/scripts/rust_crate_to_workspace.sh            # read it before ru
 bash /tmp/rctw/scripts/rust_crate_to_workspace.sh . crates   # repo path, members folder (default: rust)
 ```
 
-Use the newest release tag in place of `v0.1.0`; a tag pins the code you read to the code you run. Then review `git diff --cached` and run `cargo check --workspace` before committing; the script stages, it never
+Use the newest release tag in place of `v0.1.0`; a tag pins the code you read to the code you run. Run it with
+`--dry-run` first to show the user the plan (moves and both new `Cargo.toml` files) without changing anything. Then review `git diff --cached` and run `cargo check --workspace` before committing; the script stages, it never
 commits. It refuses (exit 1) on a dirty tree, a missing `Cargo.toml`, an existing `[workspace]` or an existing
 target folder: fix the cause, do not work around the refusal. Never pipe the download into a shell.
 

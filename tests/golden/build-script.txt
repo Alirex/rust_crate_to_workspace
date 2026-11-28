@@ -1,0 +1,49 @@
+$ rust_crate_to_workspace.sh --dry-run
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'stamped'
+Moving crate to rust/stamped
+would run: mkdir -p rust/stamped
+would run: git mv -- src rust/stamped/
+would run: git mv -- build.rs rust/stamped/
+would run: git mv -- Cargo.toml rust/stamped/
+would write rust/stamped/Cargo.toml:
+    [package]
+    name = "stamped"
+    version = "0.1.0"
+    edition = "2018"
+    build = "build.rs"
+would write Cargo.toml:
+    [workspace]
+    resolver = "1"
+
+    members = [
+        "rust/*",
+    ]
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh
+Creating workspace in <repo>
+Name of the crate is: 'stamped'
+Moving crate to rust/stamped
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/stamped/Cargo.toml
+R  build.rs -> rust/stamped/build.rs
+R  src/main.rs -> rust/stamped/src/main.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "1"
+
+members = [
+    "rust/*",
+]
+
+--- rust/stamped/Cargo.toml
+[package]
+name = "stamped"
+version = "0.1.0"
+edition = "2018"
+build = "build.rs"

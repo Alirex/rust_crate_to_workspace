@@ -1,0 +1,71 @@
+$ rust_crate_to_workspace.sh --dry-run
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'shop'
+Moving crate to rust/shop
+would run: mkdir -p rust/shop
+would run: git mv -- src rust/shop/
+would run: git mv -- Cargo.toml rust/shop/
+would write rust/shop/Cargo.toml:
+    [package]
+    name = "shop"
+    version = "0.3.0"
+    edition = "2021"
+    description = "Prices for a small shop"
+
+    [lib]
+    path = "src/lib.rs"
+
+    [[bin]]
+    name = "shop"
+    path = "src/main.rs"
+
+    [[bin]]
+    name = "restock"
+    path = "src/bin/restock.rs"
+would write Cargo.toml:
+    [workspace]
+    resolver = "2"
+
+    members = [
+        "rust/*",
+    ]
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh
+Creating workspace in <repo>
+Name of the crate is: 'shop'
+Moving crate to rust/shop
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/shop/Cargo.toml
+R  src/bin/restock.rs -> rust/shop/src/bin/restock.rs
+R  src/lib.rs -> rust/shop/src/lib.rs
+R  src/main.rs -> rust/shop/src/main.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "2"
+
+members = [
+    "rust/*",
+]
+
+--- rust/shop/Cargo.toml
+[package]
+name = "shop"
+version = "0.3.0"
+edition = "2021"
+description = "Prices for a small shop"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "shop"
+path = "src/main.rs"
+
+[[bin]]
+name = "restock"
+path = "src/bin/restock.rs"

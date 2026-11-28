@@ -1,0 +1,19 @@
+[package]
+name = "notes"
+version = "1.2.0"
+edition = "2024"
+
+[features]
+default = ["markdown"]
+markdown = []
+export = []
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[profile.dev.package."*"]
+opt-level = 1

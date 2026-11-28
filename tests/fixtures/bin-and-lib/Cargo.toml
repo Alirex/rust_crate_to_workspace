@@ -1,0 +1,16 @@
+[package]
+name = "shop"
+version = "0.3.0"
+edition = "2021"
+description = "Prices for a small shop"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "shop"
+path = "src/main.rs"
+
+[[bin]]
+name = "restock"
+path = "src/bin/restock.rs"
