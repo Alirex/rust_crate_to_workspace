@@ -1,12 +1,13 @@
 # rust_crate_to_workspace recipes. Run `just` for the list. Prefixes: q- quality, dev- setup, rel- release.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
+set positional-arguments
 
 [private]
 default:
     @just --list
 
-# Full gate: every prek hook on all files, then the smoke test. Run again if fixers changed files.
+# Full gate: every prek hook on all files, then the tests. Run again if fixers changed files.
 [group('quality')]
 q-check: q-fast q-test
 
@@ -15,10 +16,16 @@ q-check: q-fast q-test
 q-fast:
     SKIP=pre-commit-update prek run --all-files
 
-# Smoke test: run the script on scratch `cargo new` crates and `cargo check` the result.
+# Tests: the smoke test, then the golden tests on tests/fixtures (each result must pass `cargo check`).
 [group('quality')]
 q-test:
     tests/smoke.sh
+    tests/golden.sh
+
+# Rewrite tests/golden/*.txt from the current script; review `git diff tests/golden` before committing.
+[group('quality')]
+q-golden-update *fixtures:
+    UPDATE_GOLDEN=1 tests/golden.sh "$@"
 
 # Scan the whole git history for leaked secrets (gitleaks; monthly and when adopting).
 [group('quality')]
@@ -35,9 +42,19 @@ dev-hooks:
 rel-check tag:
     #!/usr/bin/env bash
     set -euo pipefail
-    version="$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | tr -d '#[] ')"
+    version="$(scripts/release.sh version)"
     if [[ "{{ tag }}" != "v${version}" ]]; then
         echo "Tag {{ tag }} differs from the changelog version v${version}" >&2
         exit 1
     fi
     echo "ok: v${version}"
+
+# Start a release: the Unreleased changelog section becomes X.Y.Z; commit and push to main to publish it.
+[group('release')]
+rel-cut version:
+    scripts/release.sh cut "{{ version }}"
+
+# Build the release files (stamped script and SHA256SUMS) into dist/ for a local look.
+[group('release')]
+rel-dist:
+    scripts/release.sh dist "$(scripts/release.sh version)" dist

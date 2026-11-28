@@ -1,0 +1,79 @@
+$ rust_crate_to_workspace.sh --dry-run . crates/apps
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'app'
+Rewrote 3 path dependencies (prefix ../../../)
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Moving crate to crates/apps/app
+would run: mkdir -p crates/apps/app
+would run: git mv -- src crates/apps/app/
+would run: git mv -- Cargo.toml crates/apps/app/
+would write crates/apps/app/Cargo.toml:
+    [package]
+    name = "app"
+    version = "0.1.0"
+    edition = "2021"
+
+    [dependencies]
+    helper = { path = "../../../vendor/helper" }
+
+    [dev-dependencies.helper]
+    path = "../../../vendor/helper"
+
+    [target.'cfg(unix)'.dependencies]
+    helper = { version = "0.1", path = "../../../vendor/helper" }
+would write Cargo.toml:
+    [workspace]
+    resolver = "2"
+
+    members = [
+        "crates/apps/*",
+    ]
+
+    [patch.crates-io]
+    helper = { path = "vendor/helper" }
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh . crates/apps
+Creating workspace in <repo>
+Name of the crate is: 'app'
+Rewrote 3 path dependencies (prefix ../../../)
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Moving crate to crates/apps/app
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  crates/apps/app/Cargo.toml
+R  src/main.rs -> crates/apps/app/src/main.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/apps/*",
+]
+
+[patch.crates-io]
+helper = { path = "vendor/helper" }
+
+--- crates/apps/app/Cargo.toml
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+helper = { path = "../../../vendor/helper" }
+
+[dev-dependencies.helper]
+path = "../../../vendor/helper"
+
+[target.'cfg(unix)'.dependencies]
+helper = { version = "0.1", path = "../../../vendor/helper" }
+
+--- vendor/helper/Cargo.toml
+[package]
+name = "helper"
+version = "0.1.0"
+edition = "2021"

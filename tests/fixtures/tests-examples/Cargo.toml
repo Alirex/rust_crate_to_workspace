@@ -1,0 +1,9 @@
+[package]
+name = "orders"
+version = "0.1.0"
+edition = "2021"
+exclude = ["/ci"]
+
+[[bench]]
+name = "totals"
+harness = false

@@ -1,31 +1,67 @@
-# On a version tag: check the tag against CHANGELOG.md, then create the GitHub release. There is no package registry.
+# Auto-release: when CHANGELOG.md on main has a version heading with no tag yet, test, build the stamped script and
+# SHA256SUMS, attest their build provenance, and create the tag and the GitHub release from the changelog section.
+# Start a release with `just rel-cut X.Y.Z`, commit and push to main. There is no package registry.
+# Push-triggered runs need the repository variable AUTO_RELEASE=true; a manual run (workflow_dispatch) always works.
 name: release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch' || vars.AUTO_RELEASE == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # create the tag and the release
+      id-token: write # sign the attestation (Sigstore)
+      attestations: write # store the attestation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
-      - name: Install just
-        run: uv tool install rust-just
-      - name: Tag matches the changelog
+      - name: Version to release
+        id: version
+        run: |
+          version="$(scripts/release.sh version)"
+          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" >/dev/null; then
+            echo "v${version} is already tagged: nothing to release."
+            echo "release=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "Releasing v${version}."
+            echo "release=true" >>"$GITHUB_OUTPUT"
+          fi
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
+      - name: Tests
+        if: steps.version.outputs.release == 'true'
+        run: |
+          tests/smoke.sh
+          tests/golden.sh
+      - name: Build the release files
+        if: steps.version.outputs.release == 'true'
         env:
-          TAG: ${{ github.ref_name }}
-        run: just rel-check "$TAG"
-      - name: Create the release
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          scripts/release.sh dist "$VERSION" dist
+          scripts/release.sh notes "$VERSION" >notes.md
+      - name: Attest build provenance
+        if: steps.version.outputs.release == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/rust_crate_to_workspace.sh
+      - name: Create the tag and the release
+        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
+          VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          gh release create "v$VERSION" dist/rust_crate_to_workspace.sh dist/SHA256SUMS
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

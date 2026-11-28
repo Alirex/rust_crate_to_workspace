@@ -34,6 +34,12 @@ In the context of a one-file bash tool, facing the risk of running unseen code, 
 - Good: the user and any agent see the script before it runs; a partial download fails to run instead of half-running.
 - Bad: two commands instead of one.
 
+## Follow-up (2026-11-28)
+
+The reopen condition is met: releases now carry the script as an asset with `SHA256SUMS` and a build provenance
+attestation. The decision stands and gains a step: download the release asset, verify the checksum (optionally
+`gh attestation verify`), read, then run. The download from `main` stays as the unverified alternative.
+
 ## Confirmation
 
 The bulwark public profile and the public-ready check flag a download piped into a shell in the docs.

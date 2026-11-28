@@ -1,0 +1,49 @@
+$ rust_crate_to_workspace.sh --dry-run
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'single-bin'
+Moving crate to rust/single-bin
+would run: mkdir -p rust/single-bin
+would run: git mv -- src rust/single-bin/
+would run: git mv -- Cargo.toml rust/single-bin/
+would write rust/single-bin/Cargo.toml:
+    [package]
+    name = "single-bin"
+    version = "0.1.0"
+    edition = "2021"
+
+    [dependencies]
+would write Cargo.toml:
+    [workspace]
+    resolver = "2"
+
+    members = [
+        "rust/*",
+    ]
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh
+Creating workspace in <repo>
+Name of the crate is: 'single-bin'
+Moving crate to rust/single-bin
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/single-bin/Cargo.toml
+R  src/main.rs -> rust/single-bin/src/main.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "2"
+
+members = [
+    "rust/*",
+]
+
+--- rust/single-bin/Cargo.toml
+[package]
+name = "single-bin"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]

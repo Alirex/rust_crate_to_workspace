@@ -6,31 +6,83 @@ Restructure your project with rust crate to workspace.
 
 ## 🚀 Usage
 
-Download the script, read it, then run it in the root of a git repository with a clean working tree:
+### Install
+
+Download the script of the latest release with its checksum, verify it, read it, then run it:
 
 ```shell
-curl -fsSLO https://raw.githubusercontent.com/Alirex/rust_crate_to_workspace/main/scripts/rust_crate_to_workspace.sh
+base=https://github.com/Alirex/rust_crate_to_workspace/releases/latest/download
+curl -fsSLO "$base/rust_crate_to_workspace.sh"
+curl -fsSLO "$base/SHA256SUMS"
+sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
 less rust_crate_to_workspace.sh
-bash rust_crate_to_workspace.sh
 ```
 
-Arguments: the repository path (default: current directory) and the members folder (default: `rust`).
+Optional, with the [GitHub CLI](https://cli.github.com): check that the file was built by this repository's release
+workflow (a signed build provenance attestation):
 
 ```shell
-bash rust_crate_to_workspace.sh . crates
+gh attestation verify rust_crate_to_workspace.sh --repo Alirex/rust_crate_to_workspace
 ```
 
-The script stages the result and never commits: review `git diff --cached`, then commit. Why the download is
-not piped into a shell: [docs/decisions/D-261128-download-then-run.md](docs/decisions/D-261128-download-then-run.md).
+The newest code from `main`, without a checksum:
+`curl -fsSLO https://raw.githubusercontent.com/Alirex/rust_crate_to_workspace/main/scripts/rust_crate_to_workspace.sh`.
 
-Example result for a crate `demo`:
+### Run
+
+In the root of a git repository with a clean working tree:
+
+```shell
+bash rust_crate_to_workspace.sh --dry-run      # print the plan, change nothing
+bash rust_crate_to_workspace.sh                # members folder: rust
+bash rust_crate_to_workspace.sh . crates       # repository path, members folder
+bash rust_crate_to_workspace.sh --help
+```
+
+The script stages the result and never commits: review `git diff --cached`, run `cargo check --workspace`, then
+commit. Why the download is not piped into a shell:
+[docs/decisions/D-261128-download-then-run.md](docs/decisions/D-261128-download-then-run.md).
+
+### Before and after
+
+A crate `shop` with a library, binaries, tests, examples, a build script and a release profile:
 
 ```text
-Cargo.toml          (new, workspace)
-rust/demo/Cargo.toml
-rust/demo/src/main.rs
-(and rust/demo/tests, benches, examples, build.rs when the crate has them)
+Before                          After (bash rust_crate_to_workspace.sh)
+.                               .
+├── Cargo.toml   [package]      ├── Cargo.toml   [workspace] + [profile.release]
+├── Cargo.lock                  ├── Cargo.lock
+├── README.md                   ├── README.md
+├── build.rs                    └── rust/
+├── src/                            └── shop/
+│   ├── lib.rs                          ├── Cargo.toml   [package]
+│   └── main.rs                         ├── README.md    (copy)
+├── tests/                              ├── build.rs
+│   └── prices.rs                       ├── src/
+└── examples/                           │   ├── lib.rs
+    └── receipt.rs                      │   └── main.rs
+                                        ├── tests/
+                                        │   └── prices.rs
+                                        └── examples/
+                                            └── receipt.rs
 ```
+
+The new root `Cargo.toml`:
+
+```toml
+[workspace]
+resolver = "2"
+
+members = [
+    "rust/*",
+]
+
+[profile.release]
+lto = true
+```
+
+The golden files in [tests/golden/](tests/golden) show the exact output, the staged changes and every
+`Cargo.toml` for each fixture crate in [tests/fixtures/](tests/fixtures).
 
 ---
 
@@ -66,9 +118,13 @@ they are relative to the moved manifest. Relative path dependencies (`path = "..
 `[patch.*]`) get one `../` per added folder level, so `rust/<crate>` turns `../x` into `../../../x`. `include` and
 `exclude` globs are not rewritten: the script warns when they exist.
 
+Moved into the workspace `Cargo.toml` (Cargo ignores them in a member): `[profile.*]`, `[patch.*]` and `[replace]`,
+unchanged, as their paths stay relative to the root.
+
 Added:
 
-- Cargo.toml (for workspace)
+- Cargo.toml (for workspace), with the resolver the crate's edition implied (`"1"` for 2015 and 2018, `"2"` for 2021,
+  `"3"` for 2024), so dependency feature resolution does not change.
 
 Extra:
 
@@ -81,7 +137,8 @@ It is safe to run it multiple times. If a workspace is already created, it will 
 
 It refuses (exit code 1) when the git tree is dirty, `Cargo.toml` is missing, a `[workspace]` already exists, the
 target folder exists, or a `readme`, `build` or target `path` points outside the crate or outside the moved
-folders (the workspace would not build). It needs bash 3.2+ (macOS works), git and a POSIX awk.
+folders (the workspace would not build). Wrong usage (an unknown option, too many arguments, an absolute members
+folder or one with `..`) exits with code 2. It needs bash 3.2+ (macOS and Git for Windows work), git and a POSIX awk.
 
 ### Why move in the "rust" folder?
 
@@ -104,9 +161,29 @@ cargo new --lib rust/my_lib
 [just](https://just.systems), [prek](https://github.com/j178/prek) and a Rust toolchain are needed.
 
 ```shell
-just dev-hooks   # install the git hooks
-just q-check     # the gate: all hooks, then the smoke test (tests/smoke.sh)
+just dev-hooks         # install the git hooks
+just q-check           # the gate: all hooks, then the smoke and golden tests
+just q-golden-update   # rewrite tests/golden/*.txt after an intended change; review the diff
 ```
+
+Tests: `tests/smoke.sh` covers every refusal and the command line; `tests/golden.sh` runs the script (dry run, then
+for real) on each crate in `tests/fixtures/` (a single binary, a library with binaries, features with profiles and
+edition 2024, a build script, tests/examples/benches, path dependencies with a `[patch]`), compares the result with
+`tests/golden/<fixture>.txt` and runs `cargo check --workspace --all-targets` on it. CI runs them on Linux, macOS
+(system bash 3.2) and Windows (Git Bash), plus every hook (shellcheck, shfmt, zizmor, gitleaks and more).
+
+### Releases
+
+The version lives only in `CHANGELOG.md`. To release:
+
+```shell
+just rel-cut 0.3.0     # the Unreleased section becomes [0.3.0] - <today>
+git commit -am "chore(release): v0.3.0" && git push
+```
+
+The `release` workflow sees a changelog version without a tag, runs the tests, stamps the version into the script,
+writes `SHA256SUMS`, attests the build provenance, and creates the tag and the GitHub release with both files.
+Push-triggered releases need the repository variable `AUTO_RELEASE=true`; a manual run of the workflow always works.
 
 ## Use with AI agents
 

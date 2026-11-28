@@ -1,0 +1,77 @@
+$ rust_crate_to_workspace.sh --dry-run
+Dry run: checking <repo>, nothing will change
+Name of the crate is: 'notes'
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Moving crate to rust/notes
+would run: mkdir -p rust/notes
+would run: git mv -- src rust/notes/
+would run: git mv -- Cargo.toml rust/notes/
+would write rust/notes/Cargo.toml:
+    [package]
+    name = "notes"
+    version = "1.2.0"
+    edition = "2024"
+
+    [features]
+    default = ["markdown"]
+    markdown = []
+    export = []
+
+    [lints.rust]
+    unsafe_code = "forbid"
+would write Cargo.toml:
+    [workspace]
+    resolver = "3"
+
+    members = [
+        "rust/*",
+    ]
+
+    [profile.release]
+    lto = true
+    codegen-units = 1
+
+    [profile.dev.package."*"]
+    opt-level = 1
+Dry run done: nothing was changed.
+
+$ rust_crate_to_workspace.sh
+Creating workspace in <repo>
+Name of the crate is: 'notes'
+Moving the root-only tables ([profile.*], [patch.*], [replace]) to the workspace Cargo.toml
+Moving crate to rust/notes
+Done. Review with 'git diff --cached', run 'cargo check --workspace', then commit.
+
+$ git status --short
+M  Cargo.toml
+A  rust/notes/Cargo.toml
+R  src/lib.rs -> rust/notes/src/lib.rs
+
+--- Cargo.toml
+[workspace]
+resolver = "3"
+
+members = [
+    "rust/*",
+]
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[profile.dev.package."*"]
+opt-level = 1
+
+--- rust/notes/Cargo.toml
+[package]
+name = "notes"
+version = "1.2.0"
+edition = "2024"
+
+[features]
+default = ["markdown"]
+markdown = []
+export = []
+
+[lints.rust]
+unsafe_code = "forbid"

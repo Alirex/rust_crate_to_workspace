@@ -11,9 +11,13 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 
 [just](https://just.systems) is the entry point (`just` lists recipes).
 
-- `just q-check`: the full gate (every prek hook on all files, then `tests/smoke.sh`). It must pass before committing.
+- `just q-check`: the full gate (every prek hook on all files, then the tests). It must pass before committing.
   Prek fixers rewrite files; run it again until it passes.
-- `just q-test`: `tests/smoke.sh`, runs the script on scratch `cargo new` crates and `cargo check`s the result.
+- `just q-test`: `tests/smoke.sh` (scratch `cargo new` crates, every refusal, the command line), then
+  `tests/golden.sh` (the fixture crates in `tests/fixtures/` against `tests/golden/*.txt`, each result `cargo check`ed).
+- `just q-golden-update [fixture...]`: rewrite the golden files after an intended behaviour change; review the diff.
+- `just rel-cut X.Y.Z`: start a release (the Unreleased changelog section gets the version); `just rel-dist` builds
+  the release files locally.
 - `just q-secrets`: gitleaks over the whole history; a real hit is rotated, never allowlisted.
 - `just rel-check vX.Y.Z`: the tag must match the top version in `CHANGELOG.md`.
 - Never commit the version bump of the `pre-commit-update` hook unasked.
@@ -25,8 +29,13 @@ into a shell ([decision](docs/decisions/D-261128-download-then-run.md)).
 - The script refuses (exit 1, message on stderr) on a dirty git tree, a missing `Cargo.toml`, an existing
   `[workspace]` or an existing target folder. Keep these refusals and cover each in `tests/smoke.sh`.
 - Behaviour changes update the README and `CHANGELOG.md` (Keep a Changelog, `Unreleased` section).
-- Release: a `v*` tag plus a GitHub release made from the changelog section (`gh release create`); there is no
-  package registry. The version lives only in `CHANGELOG.md`.
+- Release: the `release` workflow tags and publishes when `CHANGELOG.md` on `main` has a version without a tag
+  (`scripts/release.sh`: stamped script, `SHA256SUMS`, build provenance attestation, notes from the changelog
+  section). Never tag by hand; there is no package registry. The version lives only in `CHANGELOG.md`; the script
+  keeps `version="0.0.0-dev"`, which only the release stamps.
+- A behaviour change updates the golden files (`just q-golden-update`) in the same commit; a new kind of crate gets a
+  fixture in `tests/fixtures/`. Fixtures use invented names and need no network (path dependencies only).
+- CI runs the tests on Linux, macOS (`/bin/bash` 3.2) and Windows (Git Bash); keep `.gitattributes` LF-only.
 - CI actions are pinned to a full commit SHA with a `# vX.Y.Z` comment; Dependabot keeps them and the hooks current.
 - Small personal repo: commit to `main` directly, conventional commits.
 - Change repo files with the Edit and Write tools, never `cat >`, `sed -i` or a heredoc through Bash: the command guard

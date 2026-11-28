@@ -1,0 +1,16 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+helper = { path = "vendor/helper" }
+
+[dev-dependencies.helper]
+path = "vendor/helper"
+
+[target.'cfg(unix)'.dependencies]
+helper = { version = "0.1", path = "vendor/helper" }
+
+[patch.crates-io]
+helper = { path = "vendor/helper" }
