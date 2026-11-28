@@ -207,14 +207,15 @@ in that issue's comments move the files and write a `[workspace]`, but leave out
 from the edition, `[profile.*]`/`[patch.*]`/`[replace]` moved to the root, relative path dependencies rewritten,
 Cargo's automatic README copied, refusal of paths outside the crate, and a dry run.
 
-Related tools solve other steps (checked 2026-11-28):
+Related tools solve other steps, none of them moves a crate into a workspace (checked 2026-11-28):
 
-| Tool | What it does | Converts a crate into a workspace? |
-| --- | --- | --- |
-| [cargo-workspaces](https://crates.io/crates/cargo-workspaces) | Versions and publishes the members of an existing workspace | No |
-| [cargo-generate](https://crates.io/crates/cargo-generate) | Creates a new project from a template | No, new projects only |
-| [cargo-wsinit](https://crates.io/crates/cargo-wsinit) | Writes or updates a workspace `Cargo.toml` from the crates found below it | No, nothing moves |
-| [cargo-autoinherit](https://crates.io/crates/cargo-autoinherit) | Moves shared dependencies to `[workspace.dependencies]` | No; a good next step after this tool |
+- [cargo-workspaces](https://crates.io/crates/cargo-workspaces) versions and publishes the members of an existing
+  workspace.
+- [cargo-generate](https://crates.io/crates/cargo-generate) creates a new project from a template.
+- [cargo-wsinit](https://crates.io/crates/cargo-wsinit) writes or updates a workspace `Cargo.toml` from the crates
+  found below it; nothing moves.
+- [cargo-autoinherit](https://crates.io/crates/cargo-autoinherit) moves shared dependencies to
+  `[workspace.dependencies]`: a good next step after this tool.
 
 ## Read more
 
