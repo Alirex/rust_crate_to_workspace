@@ -1,17 +1,18 @@
 # Rust crate to workspace
 
-Restructure your project with rust crate to workspace.
+Turn a single-crate Rust repository into a Cargo workspace in one step: the crate moves into a members folder
+(`rust/` by default) with `git mv`, a workspace `Cargo.toml` takes its place, and the result is staged for review.
 
 ---
 
-## 🚀 Usage
+## Usage
 
 ### Install
 
 Download the script of the latest release with its checksum, verify it, read it, then run it:
 
 ```shell
-base=https://github.com/Alirex/rust_crate_to_workspace/releases/latest/download
+base=https://github.com/evocaslab/rust_crate_to_workspace/releases/latest/download
 curl -fsSLO "$base/rust_crate_to_workspace.sh"
 curl -fsSLO "$base/SHA256SUMS"
 sha256sum -c SHA256SUMS            # macOS: shasum -a 256 -c SHA256SUMS
@@ -22,11 +23,11 @@ Optional, with the [GitHub CLI](https://cli.github.com): check that the file was
 workflow (a signed build provenance attestation):
 
 ```shell
-gh attestation verify rust_crate_to_workspace.sh --repo Alirex/rust_crate_to_workspace
+gh attestation verify rust_crate_to_workspace.sh --repo evocaslab/rust_crate_to_workspace
 ```
 
 The newest code from `main`, without a checksum:
-`curl -fsSLO https://raw.githubusercontent.com/Alirex/rust_crate_to_workspace/main/scripts/rust_crate_to_workspace.sh`.
+`curl -fsSLO https://raw.githubusercontent.com/evocaslab/rust_crate_to_workspace/main/scripts/rust_crate_to_workspace.sh`.
 
 ### Run
 
@@ -86,7 +87,7 @@ The golden files in [tests/golden/](tests/golden) show the exact output, the sta
 
 ---
 
-## 📝 Details
+## Details
 
 You started your project as crate, but now you want to use it as a workspace?
 
@@ -156,7 +157,7 @@ cargo new --lib rust/my_lib
 
 ---
 
-## 🛠️ Development
+## Development
 
 [just](https://just.systems), [prek](https://github.com/j178/prek) and a Rust toolchain are needed.
 
@@ -198,16 +199,28 @@ it. The rules for agents that change this repo are in [AGENTS.md](AGENTS.md); th
 
 [MIT](LICENSE.txt). The brand artwork in `brand/` is CC-BY-4.0 ([brand book](docs/brand.md)).
 
-## Inspired by
+## Alternatives
 
-- <https://github.com/rust-lang/cargo/issues/7713>
+Cargo has no command for this: [cargo#7713](https://github.com/rust-lang/cargo/issues/7713) asked for
+`cargo workspace promote` and was closed in 2020 (new commands have a high bar; prototype it as a plugin). The scripts
+in that issue's comments move the files and write a `[workspace]`, but leave out what this tool handles: the resolver
+from the edition, `[profile.*]`/`[patch.*]`/`[replace]` moved to the root, relative path dependencies rewritten,
+Cargo's automatic README copied, refusal of paths outside the crate, and a dry run.
 
-## Can be interesting for you
+Related tools solve other steps, none of them moves a crate into a workspace (checked 2026-11-28):
+
+- [cargo-workspaces](https://crates.io/crates/cargo-workspaces) versions and publishes the members of an existing
+  workspace.
+- [cargo-generate](https://crates.io/crates/cargo-generate) creates a new project from a template.
+- [cargo-wsinit](https://crates.io/crates/cargo-wsinit) writes or updates a workspace `Cargo.toml` from the crates
+  found below it; nothing moves.
+- [cargo-autoinherit](https://crates.io/crates/cargo-autoinherit) moves shared dependencies to
+  `[workspace.dependencies]`: a good next step after this tool.
+
+## Read more
 
 - [Rust book: Cargo workspaces](https://doc.rust-lang.org/book/ch14-03-cargo-workspaces.html)
 - [Cargo book: Workspaces](https://doc.rust-lang.org/cargo/reference/workspaces.html)
-- [cargo-workspaces](https://crates.io/crates/cargo-workspaces)
-  - A tool that optimizes the workflow around cargo workspaces
 
 ## Needs
 
