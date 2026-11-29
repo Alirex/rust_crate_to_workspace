@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - `--dry-run` (`-n`) prints the plan and both new `Cargo.toml` files and changes nothing; `--help` and `--version`.
